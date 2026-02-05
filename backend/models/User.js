@@ -108,6 +108,39 @@ async function createUserFromGithub(db, { githubId, username, name, picture, ema
   };
 }
 
+// ============================================
+// Fonctions Helper pour Discord OAuth
+// ============================================
+
+// Trouver un utilisateur par son Discord ID
+async function findUserByDiscordId(db, discordId) {
+  return await db.collection('users').findOne({ discordId });
+}
+
+// Créer un utilisateur depuis Discord OAuth
+async function createUserFromDiscord(db, { discordId, username, email, picture }) {
+  const result = await db.collection('users').insertOne({
+    discordId,
+    username,
+    email: email ? email.toLowerCase() : null,
+    name: username, // Discord utilise principalement le username
+    picture, // URL de l'avatar
+    provider: 'discord',
+    createdAt: new Date()
+  });
+
+  return {
+    _id: result.insertedId,
+    discordId,
+    username,
+    email: email ? email.toLowerCase() : null,
+    name: username,
+    picture,
+    provider: 'discord',
+    createdAt: new Date()
+  };
+}
+
 module.exports = {
   findUserByEmail,
   findUserById,
@@ -116,5 +149,7 @@ module.exports = {
   findUserByGoogleId,
   createUserFromGoogle,
   findUserByGithubId,
-  createUserFromGithub
+  createUserFromGithub,
+  findUserByDiscordId,
+  createUserFromDiscord
 };

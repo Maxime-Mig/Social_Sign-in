@@ -243,4 +243,34 @@ router.get('/github/callback',
 );
 
 
+// Routes OAuth Discord
+// 1. Route pour initier l'authentification Discord
+router.get('/discord',
+  passport.authenticate('discord', { session: false })
+);
+
+// 2. Route callback appelée par Discord après authentification
+router.get('/discord/callback',
+  passport.authenticate('discord', {
+    failureRedirect: `${process.env.FRONTEND_URL}/login?error=auth_failed`,
+    session: false
+  }),
+  (req, res) => {
+    try {
+      // Authentification réussie
+      const user = req.user;
+
+      // Générer le token JWT
+      const token = generateToken(user._id);
+
+      // Rediriger vers le frontend avec le token
+      res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${token}`);
+    } catch (error) {
+      console.error('Erreur callback Discord:', error);
+      res.redirect(`${process.env.FRONTEND_URL}/login?error=token_generation_failed`);
+    }
+  }
+);
+
+
 module.exports = router;

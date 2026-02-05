@@ -1,11 +1,14 @@
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const GitHubStrategy = require('passport-github2').Strategy;
+const DiscordStrategy = require('passport-discord').Strategy;
 const {
     findUserByGoogleId,
     createUserFromGoogle,
     findUserByGithubId,
-    createUserFromGithub
+    createUserFromGithub,
+    findUserByDiscordId,
+    createUserFromDiscord
 } = require('../models/User');
 
 // =============================================================================
@@ -104,6 +107,42 @@ passport.use(new GitHubStrategy({
             return done(null, user);
         } catch (error) {
             console.error('Unexpected error in GitHub Strategy:', error);
+            return done(error, null);
+        }
+    }
+));
+
+
+// Configuration de la stratégie Discord OAuth
+passport.use(new DiscordStrategy({
+    clientID: process.env.DISCORD_CLIENT_ID,
+    clientSecret: process.env.DISCORD_CLIENT_SECRET,
+    callbackURL: process.env.DISCORD_CALLBACK_URL,
+    scope: ['identify', 'email'],
+    passReqToCallback: true
+},
+    async (req, accessToken, refreshToken, profile, done) => {
+        try {
+            const db = req.app.locals.db;
+
+            // Chercher l'utilisateur par discordId
+            let user = await findUserByDiscordId(db, profile.id);
+
+            // Si l'utilisateur n'existe pas, le créer
+            if (!user) {
+                user = await createUserFromDiscord(db, {
+                    discordId: profile.id,
+                    username: profile.username,
+                    email: profile.email,
+                    picture: profile.avatar
+                        ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png`
+                        : null
+                });
+            }
+
+            return done(null, user);
+        } catch (error) {
+            console.error('Erreur Discord Strategy:', error);
             return done(error, null);
         }
     }
