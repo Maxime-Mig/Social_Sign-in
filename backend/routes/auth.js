@@ -146,7 +146,8 @@ router.get('/profile', authenticateToken, async (req, res) => {
 // GET /api/auth/users - Liste des utilisateurs (debug)
 router.get('/users', async (req, res) => {
   try {
-    const users = await User.find().select('-password');
+    const db = req.app.locals.db;
+    const users = await db.collection('users').find().project({ password: 0 }).toArray();
     res.json({
       message: 'Liste des utilisateurs',
       count: users.length,
@@ -161,7 +162,7 @@ router.get('/users', async (req, res) => {
 });
 
 // ============================================
-// TODO 2: Routes OAuth Google
+// Routes OAuth Google
 // ============================================
 // Instructions:
 // 1. Créer une route GET '/google' qui :
@@ -183,7 +184,33 @@ router.get('/users', async (req, res) => {
 // Documentation Passport : https://www.passportjs.org/concepts/authentication/oauth/
 // =============================================================================
 
-// TODO 2: Votre code ici
+// Routes OAuth Google
+// 1. Route pour initialiser l'authentification Google
+router.get('/google',
+  passport.authenticate('google', {
+    scope: ['profile', 'email'],
+    session: false
+  })
+);
+
+// 2. Route callback appelée par Google après authentification
+router.get('/google/callback',
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: `${process.env.FRONTEND_URL}/login?error=auth_failed`
+  }),
+  (req, res) => {
+    try {
+      const user = req.user;
+      const token = generateToken(user._id);
+
+      res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${token}`);
+    } catch (error) {
+      console.error('Erreur callback Google:', error);
+      res.redirect(`${process.env.FRONTEND_URL}/login?error=token_generation_failed`);
+    }
+  }
+);
 
 
 module.exports = router;

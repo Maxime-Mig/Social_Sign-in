@@ -38,7 +38,7 @@ client.connect()
   });
 
 // Routes
-app.use('/auth', authRoutes);
+app.use('/api/auth', authRoutes);
 
 // Route de test
 app.get('/', (req, res) => {
@@ -56,6 +56,11 @@ app.get('/', (req, res) => {
     authentication: 'JWT stateless + Google OAuth 2.0',
     cors: 'Configuré pour Vue.js'
   });
+});
+
+// Ignorer les requêtes Chrome DevTools pour éviter les erreurs CSP
+app.get('/.well-known/appspecific/com.chrome.devtools.json', (req, res) => {
+  res.status(404).end();
 });
 
 app.listen(PORT, () => {

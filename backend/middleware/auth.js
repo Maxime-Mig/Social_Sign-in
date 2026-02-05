@@ -18,8 +18,16 @@ const authenticateToken = async (req, res, next) => {
     // Vérifier et décoder le token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Récupérer l'utilisateur depuis MongoDB (sans le password)
-    const user = await User.findById(decoded.userId).select('-password');
+    // Récupérer la DB
+    const db = req.app.locals.db;
+
+    // Récupérer l'utilisateur depuis MongoDB
+    let user = await User.findUserById(db, decoded.userId);
+
+    // Enlever le mot de passe
+    if (user) {
+      delete user.password;
+    }
 
     if (!user) {
       return res.status(404).json({
