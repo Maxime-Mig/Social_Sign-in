@@ -75,11 +75,46 @@ async function createUserFromGoogle(db, { googleId, email, name, picture }) {
   };
 }
 
+// ============================================
+// Fonctions Helper pour GitHub OAuth
+// ============================================
+
+// Trouver un utilisateur par son GitHub ID
+async function findUserByGithubId(db, githubId) {
+  return await db.collection('users').findOne({ githubId });
+}
+
+// Créer un utilisateur depuis GitHub OAuth
+async function createUserFromGithub(db, { githubId, username, name, picture, email }) {
+  const result = await db.collection('users').insertOne({
+    githubId,
+    username, // GitHub a un user, pas toujours un email public
+    email: email ? email.toLowerCase() : null,
+    name: name || username,
+    picture,
+    provider: 'github',
+    createdAt: new Date()
+  });
+
+  return {
+    _id: result.insertedId,
+    githubId,
+    username,
+    email: email ? email.toLowerCase() : null,
+    name: name || username,
+    picture,
+    provider: 'github',
+    createdAt: new Date()
+  };
+}
+
 module.exports = {
   findUserByEmail,
   findUserById,
   createUser,
   comparePassword,
   findUserByGoogleId,
-  createUserFromGoogle
+  createUserFromGoogle,
+  findUserByGithubId,
+  createUserFromGithub
 };

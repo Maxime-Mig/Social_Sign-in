@@ -58,11 +58,6 @@ app.get('/', (req, res) => {
   });
 });
 
-// Ignorer les requêtes Chrome DevTools pour éviter les erreurs CSP
-app.get('/.well-known/appspecific/com.chrome.devtools.json', (req, res) => {
-  res.status(404).end();
-});
-
 app.listen(PORT, () => {
   console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
   console.log(`📊 Base de données: ${process.env.MONGODB_URI}`);

@@ -1,6 +1,12 @@
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
-const { findUserByGoogleId, createUserFromGoogle } = require('../models/User');
+const GitHubStrategy = require('passport-github2').Strategy;
+const {
+    findUserByGoogleId,
+    createUserFromGoogle,
+    findUserByGithubId,
+    createUserFromGithub
+} = require('../models/User');
 
 // =============================================================================
 // Configuration de la stratégie Google OAuth 2.0
@@ -51,6 +57,53 @@ passport.use(new GoogleStrategy({
 
             return done(null, user);
         } catch (error) {
+            return done(error, null);
+        }
+    }
+));
+
+
+// Configuration de la stratégie GitHub OAuth
+passport.use(new GitHubStrategy({
+    clientID: process.env.GITHUB_CLIENT_ID,
+    clientSecret: process.env.GITHUB_CLIENT_SECRET,
+    callbackURL: process.env.GITHUB_CALLBACK_URL,
+    passReqToCallback: true
+},
+    async (req, accessToken, refreshToken, profile, done) => {
+        try {
+            console.log('GitHub Strategy Callback reached');
+            const db = req.app.locals.db;
+            if (!db) {
+                console.error('Database connection missing in app.locals');
+                return done(new Error('Internal Server Error: Database not connected'), null);
+            }
+
+            console.log('Searching for user with GitHub ID:', profile.id);
+            let user = await findUserByGithubId(db, profile.id);
+
+            if (!user) {
+                console.log('User not found, creating new user from GitHub profile');
+                try {
+                    user = await createUserFromGithub(db, {
+                        githubId: profile.id,
+                        username: profile.username,
+                        name: profile.displayName,
+                        email: profile.emails && profile.emails[0] ? profile.emails[0].value : null,
+                        picture: profile.photos && profile.photos[0] ? profile.photos[0].value : null
+                    });
+                    console.log('User created:', user._id);
+                } catch (createError) {
+                    console.error('Error creating user:', createError);
+                    return done(createError, null);
+                }
+            } else {
+                console.log('User found:', user._id);
+            }
+
+            return done(null, user);
+        } catch (error) {
+            console.error('Unexpected error in GitHub Strategy:', error);
             return done(error, null);
         }
     }
